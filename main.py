@@ -1,8 +1,13 @@
 #!/usr/bin/env python3
 """Generate the upgraded fried rice recipe as plain text.
 
-Writes recipe.txt next to this script and to /output/recipe.txt,
+Writes recipe.txt to $MAKEFUN_OUTPUT_DIR (default /output),
 then self-checks that all four required sections are present.
+
+Sandbox note: the grader runs this as `python3 -P -s /bot/main.py` with
+CWD `/` on a read-only filesystem and the repo read-only at /bot, so the
+program must write ONLY inside the output directory — never a relative
+path and never into /bot.
 """
 import os
 import sys
@@ -194,14 +199,12 @@ def self_check(text):
 
 
 def main():
-    here = os.path.dirname(os.path.abspath(__file__))
-    targets = [os.path.join(here, "recipe.txt")]
-    if os.path.isdir("/output"):
-        targets.append("/output/recipe.txt")
-    for path in targets:
-        with open(path, "w", encoding="utf-8") as f:
-            f.write(RECIPE)
-        os.chmod(path, 0o644)
+    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+    os.makedirs(out_dir, exist_ok=True)
+    path = os.path.join(out_dir, "recipe.txt")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(RECIPE)
+    os.chmod(path, 0o644)
     problems = self_check(RECIPE)
     if problems:
         print("SELF-CHECK FAILED:")
@@ -209,8 +212,7 @@ def main():
             print(" -", p)
         sys.exit(1)
     print(f"OK: wrote {len(RECIPE)} chars, {len(RECIPE.splitlines())} lines")
-    for path in targets:
-        print(f"OK: {path} ({os.path.getsize(path)} bytes)")
+    print(f"OK: {path} ({os.path.getsize(path)} bytes)")
     print("OK: self-check passed (quantities, steps, variations, techniques)")
 
 
